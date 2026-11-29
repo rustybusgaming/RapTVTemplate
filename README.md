@@ -1,6 +1,6 @@
 # Rap TV Post Template
 
-https://yimmyj.github.io/RapTVTemplate/
+https://rustybusgaming.github.io/RapTVTemplate/
 
 Use this site to make RapTV-style meme posts with funny captions. Example: https://imgur.com/a/nhZWcIl
 
