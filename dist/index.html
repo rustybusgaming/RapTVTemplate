@@ -19,32 +19,43 @@
     <section class="stage" aria-label="Post preview">
       <div class="post-frame" id="post-frame">
         <div class="post" id="post">
-          <div class="photo-layer" id="photo-layer">
-            <img id="photo" src="images/drizzy.png" alt="" draggable="false">
+          <div class="photos" id="photos">
+            <div class="slot" data-slot="0">
+              <img src="images/drizzy.png" alt="" draggable="false">
+              <span class="slot-empty">+ Add image</span>
+            </div>
+            <div class="slot" data-slot="1">
+              <img alt="" draggable="false">
+              <span class="slot-empty">+ Add image</span>
+            </div>
           </div>
-          <img class="shade" id="shade" src="images/overlay.png" alt="" draggable="false">
+          <img class="shade" id="shade" alt="" draggable="false">
 
           <div class="caption" id="caption">
             <div class="caption-handle" id="caption-handle" title="Drag to move">
               <img class="news-tag" src="images/NEWS.png" alt="NEWS" draggable="false">
               <span class="grip" aria-hidden="true">⠿ drag</span>
             </div>
-            <div id="maintext" class="maintext" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Headline">CLICK HERE AND EDIT</div>
+            <div id="maintext" class="maintext" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Headline"><span style="color: #fd672d;">CLICK HERE</span> AND EDIT THIS HEADLINE</div>
             <div id="bottomtext" class="bottomtext" contenteditable="true" spellcheck="false" role="textbox" aria-label="Subtitle">Y'all rockin with it!?</div>
-            <img class="bottom-rule" src="images/bottomhr.png" alt="" draggable="false">
           </div>
 
+          <img class="bottom-rule" id="bottom-rule" src="images/bottomhr.png" alt="" draggable="false">
           <div class="drop-hint" id="drop-hint">Drop image here</div>
         </div>
       </div>
-      <p class="stage-note">Drag the photo to reposition it. Drag the caption by its <strong>NEWS</strong> tag.</p>
+      <p class="stage-note">Drag a photo to reposition it (click one to select it in split layout). Drag the caption by its <strong>NEWS</strong> tag.</p>
     </section>
 
     <aside class="controls" aria-label="Editor controls">
       <div class="group">
         <h2>Image</h2>
+        <div class="segmented" role="radiogroup" aria-label="Layout">
+          <label><input type="radio" name="layout" value="single" checked><span>Single</span></label>
+          <label><input type="radio" name="layout" value="split"><span>Side by side</span></label>
+        </div>
         <label class="btn btn-primary file-btn">
-          Choose image
+          <span id="choose-label">Choose image</span>
           <input type="file" id="image-input" accept="image/*">
         </label>
         <p class="hint">…or drag &amp; drop / paste an image onto the page.</p>
@@ -64,8 +75,8 @@
           <input type="color" id="custom-color" value="#fd672d" aria-label="Custom color" title="Custom color">
         </div>
         <label class="field">
-          <span>Size <output id="size-out">50px</output></span>
-          <input type="range" id="size" min="30" max="90" value="50" step="1">
+          <span>Size <output id="size-out">54px</output></span>
+          <input type="range" id="size" min="30" max="90" value="54" step="1">
         </label>
       </div>
 
@@ -73,22 +84,22 @@
         <h2>Subtitle</h2>
         <label class="check"><input type="checkbox" id="show-sub" checked> Show subtitle</label>
         <label class="field">
-          <span>Size <output id="sub-size-out">15px</output></span>
-          <input type="range" id="sub-size" min="10" max="28" value="15" step="1">
+          <span>Size <output id="sub-size-out">14px</output></span>
+          <input type="range" id="sub-size" min="10" max="28" value="14" step="1">
         </label>
       </div>
 
       <div class="group">
         <h2>Shade</h2>
         <label class="field">
-          <span>Bottom shadow <output id="shade-out">100%</output></span>
-          <input type="range" id="shade-amt" min="0" max="100" value="100" step="1">
+          <span>Fade height <output id="shade-out">55%</output></span>
+          <input type="range" id="shade-amt" min="20" max="90" value="55" step="1">
         </label>
       </div>
 
       <div class="group actions">
         <button type="button" class="btn btn-primary btn-big" id="download">Download PNG</button>
-        <button type="button" class="btn" id="reset">Reset layout</button>
+        <button type="button" class="btn" id="reset">Reset positions</button>
         <p class="status" id="status" role="status" aria-live="polite"></p>
       </div>
     </aside>

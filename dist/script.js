@@ -4,18 +4,37 @@
   const POST_W = 432;
   const POST_H = 540;
   const EXPORT_W = 1080; // Instagram portrait size: 1080 x 1350
+  const FOOTER_GAP = 8;  // space between subtitle and the logo strip
 
   const $ = (sel) => document.querySelector(sel);
   const frame = $("#post-frame");
   const post = $("#post");
-  const photoLayer = $("#photo-layer");
-  const photo = $("#photo");
   const shade = $("#shade");
   const caption = $("#caption");
   const handle = $("#caption-handle");
   const maintext = $("#maintext");
   const bottomtext = $("#bottomtext");
+  const rule = $("#bottom-rule");
   const status = $("#status");
+  const zoom = $("#zoom");
+  const zoomOut = $("#zoom-out");
+
+  // Draw the bottom fade once and use it as an image.
+  (() => {
+    const c = document.createElement("canvas");
+    c.width = 4;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, c.height);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(0.3, "rgba(0,0,0,0.55)");
+    g.addColorStop(0.55, "rgba(0,0,0,0.88)");
+    g.addColorStop(0.75, "#000");
+    g.addColorStop(1, "#000");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, c.width, c.height);
+    shade.src = c.toDataURL();
+  })();
 
   let scale = 1; // on-screen scale of the post (shrinks on phones)
 
@@ -25,61 +44,6 @@
     post.style.transform = scale === 1 ? "" : `scale(${scale})`;
   }
   new ResizeObserver(fitPost).observe(frame);
-
-  /* ---------- photo: cover, zoom, pan ---------- */
-  const view = { zoom: 1, x: 0, y: 0 }; // x/y = offset of image top-left in post px
-
-  function baseSize() {
-    const nw = photo.naturalWidth || POST_W;
-    const nh = photo.naturalHeight || POST_H;
-    const cover = Math.max(POST_W / nw, POST_H / nh);
-    return { w: nw * cover, h: nh * cover };
-  }
-
-  function clampView() {
-    const { w, h } = baseSize();
-    const iw = w * view.zoom;
-    const ih = h * view.zoom;
-    view.x = Math.min(0, Math.max(POST_W - iw, view.x));
-    view.y = Math.min(0, Math.max(POST_H - ih, view.y));
-  }
-
-  function renderPhoto() {
-    clampView();
-    const { w, h } = baseSize();
-    photo.style.width = w * view.zoom + "px";
-    photo.style.height = h * view.zoom + "px";
-    photo.style.left = view.x + "px";
-    photo.style.top = view.y + "px";
-  }
-
-  function centerPhoto() {
-    const { w, h } = baseSize();
-    view.x = (POST_W - w * view.zoom) / 2;
-    view.y = (POST_H - h * view.zoom) / 2;
-    renderPhoto();
-  }
-
-  photo.addEventListener("load", () => {
-    view.zoom = 1;
-    zoom.value = 100;
-    zoomOut.textContent = "100%";
-    centerPhoto();
-  });
-  if (photo.complete) centerPhoto();
-
-  const zoom = $("#zoom");
-  const zoomOut = $("#zoom-out");
-  zoom.addEventListener("input", () => {
-    // zoom around the centre of the post
-    const old = view.zoom;
-    view.zoom = zoom.value / 100;
-    const cx = POST_W / 2, cy = POST_H / 2;
-    view.x = cx - (cx - view.x) * (view.zoom / old);
-    view.y = cy - (cy - view.y) * (view.zoom / old);
-    zoomOut.textContent = zoom.value + "%";
-    renderPhoto();
-  });
 
   /* Generic pointer-drag helper (mouse + touch + pen). Deltas are in post px. */
   function makeDraggable(el, onMove, onStart, onEnd) {
@@ -106,46 +70,133 @@
     });
   }
 
-  makeDraggable(
-    photoLayer,
-    (dx, dy) => { view.x += dx; view.y += dy; renderPhoto(); },
-    () => photoLayer.classList.add("dragging"),
-    () => photoLayer.classList.remove("dragging")
-  );
+  /* ---------- photo slots: cover, zoom, pan ---------- */
+  const slots = [...document.querySelectorAll(".slot")].map((el) => ({
+    el,
+    img: el.querySelector("img"),
+    zoom: 1, x: 0, y: 0, // x/y = offset of image top-left inside the slot
+  }));
+  let active = slots[0];
+
+  const slotSize = (s) => ({ w: s.el.clientWidth || POST_W, h: s.el.clientHeight || POST_H });
+
+  function baseSize(s) {
+    const { w: sw, h: sh } = slotSize(s);
+    const nw = s.img.naturalWidth || sw;
+    const nh = s.img.naturalHeight || sh;
+    const cover = Math.max(sw / nw, sh / nh);
+    return { w: nw * cover, h: nh * cover };
+  }
+
+  function renderSlot(s) {
+    if (!s.el.classList.contains("has-img")) return;
+    const { w: sw, h: sh } = slotSize(s);
+    const { w, h } = baseSize(s);
+    const iw = w * s.zoom, ih = h * s.zoom;
+    s.x = Math.min(0, Math.max(sw - iw, s.x));
+    s.y = Math.min(0, Math.max(sh - ih, s.y));
+    Object.assign(s.img.style, {
+      width: iw + "px", height: ih + "px", left: s.x + "px", top: s.y + "px",
+    });
+  }
+
+  function centerSlot(s) {
+    const { w: sw, h: sh } = slotSize(s);
+    const { w, h } = baseSize(s);
+    s.x = (sw - w * s.zoom) / 2;
+    s.y = (sh - h * s.zoom) / 2;
+    renderSlot(s);
+  }
+
+  function syncZoomUI() {
+    zoom.value = Math.round(active.zoom * 100);
+    zoomOut.textContent = zoom.value + "%";
+  }
+
+  function setActive(s) {
+    active = s;
+    slots.forEach((o) => o.el.classList.toggle("active", o === s));
+    syncZoomUI();
+    const split = post.classList.contains("split");
+    $("#choose-label").textContent = split
+      ? `Choose ${s === slots[0] ? "left" : "right"} image`
+      : "Choose image";
+  }
+
+  slots.forEach((s) => {
+    s.img.addEventListener("load", () => {
+      s.el.classList.add("has-img");
+      s.zoom = 1;
+      centerSlot(s);
+      if (s === active) syncZoomUI();
+    });
+    if (s.img.complete && s.img.naturalWidth) {
+      s.el.classList.add("has-img");
+      centerSlot(s);
+    }
+    makeDraggable(
+      s.el,
+      (dx, dy) => { s.x += dx; s.y += dy; renderSlot(s); },
+      () => { setActive(s); s.el.classList.add("dragging"); },
+      () => s.el.classList.remove("dragging")
+    );
+  });
+
+  zoom.addEventListener("input", () => {
+    const s = active;
+    const { w: sw, h: sh } = slotSize(s);
+    const old = s.zoom;
+    s.zoom = zoom.value / 100;
+    const cx = sw / 2, cy = sh / 2; // zoom around the slot centre
+    s.x = cx - (cx - s.x) * (s.zoom / old);
+    s.y = cy - (cy - s.y) * (s.zoom / old);
+    zoomOut.textContent = zoom.value + "%";
+    renderSlot(s);
+  });
+
+  document.querySelectorAll('input[name="layout"]').forEach((r) => {
+    r.addEventListener("change", () => {
+      post.classList.toggle("split", r.value === "split" && r.checked);
+      slots.forEach(centerSlot);
+      // jump to the empty slot so the next upload fills it
+      const empty = slots.find((s) => !s.el.classList.contains("has-img"));
+      setActive(post.classList.contains("split") && empty ? empty : slots[0]);
+    });
+  });
 
   /* ---------- caption position ---------- */
   const pos = { x: 0, y: 0 };
+  const captionFloor = () => POST_H - (POST_H - rule.offsetTop) - FOOTER_GAP;
 
   function renderCaption() {
-    const maxY = Math.max(0, POST_H - caption.offsetHeight);
+    const maxY = Math.max(0, captionFloor() - caption.offsetHeight);
     pos.x = Math.min(POST_W - 60, Math.max(-(POST_W - 60), pos.x));
     pos.y = Math.min(maxY, Math.max(0, pos.y));
     caption.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
   }
 
-  function resetCaption() {
+  // Snap the caption to sit just above the logo strip.
+  let pinned = true;
+  function pinCaption() {
     pos.x = 0;
-    pos.y = POST_H - caption.offsetHeight - 6;
+    pos.y = captionFloor() - caption.offsetHeight;
     renderCaption();
   }
 
-  makeDraggable(handle, (dx, dy) => { pos.x += dx; pos.y += dy; renderCaption(); });
+  makeDraggable(handle, (dx, dy) => { pinned = false; pos.x += dx; pos.y += dy; renderCaption(); });
 
-  // Keep the caption inside the post as text grows/shrinks.
-  new ResizeObserver(() => {
-    const bottom = pos.y + caption.offsetHeight;
-    if (bottom > POST_H) pos.y -= bottom - POST_H;
-    renderCaption();
-  }).observe(caption);
+  // While pinned the caption grows upward as you type; otherwise it stays put.
+  new ResizeObserver(() => (pinned ? pinCaption() : renderCaption())).observe(caption);
+  rule.addEventListener("load", () => pinned && pinCaption());
 
   /* ---------- image loading (file picker, drag & drop, paste) ---------- */
-  function loadFile(file) {
+  function loadFile(file, slot = active) {
     if (!file || !file.type.startsWith("image/")) {
       setStatus("That file isn't an image.");
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => { photo.src = reader.result; setStatus(""); };
+    reader.onload = () => { slot.img.src = reader.result; setStatus(""); };
     reader.readAsDataURL(file);
   }
 
@@ -169,19 +220,26 @@
     e.preventDefault();
     dragDepth = 0;
     document.body.classList.remove("drag-over");
-    if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+    if (!e.dataTransfer.files.length) return;
+    // dropping onto a photo fills that one (the fade/caption sit on top, so hit-test by position)
+    const target = slots.find((s) => {
+      const r = s.el.getBoundingClientRect();
+      return s.el.offsetParent && e.clientX >= r.left && e.clientX <= r.right &&
+        e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+    if (target) setActive(target);
+    loadFile(e.dataTransfer.files[0]);
   });
 
   /* ---------- text editing ---------- */
   // Paste as plain text so formatting from other sites doesn't leak in,
-  // but an image on the clipboard replaces the photo.
+  // but an image on the clipboard replaces the selected photo.
   [maintext, bottomtext].forEach((el) => {
     el.addEventListener("paste", (e) => {
       const img = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"));
       e.preventDefault();
       if (img) { loadFile(img.getAsFile()); return; }
-      const text = e.clipboardData.getData("text/plain");
-      document.execCommand("insertText", false, text);
+      document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
     });
     el.addEventListener("keydown", (e) => {
       if (e.key === "Escape") el.blur();
@@ -192,8 +250,7 @@
   });
 
   document.addEventListener("paste", (e) => {
-    if (e.target === maintext || e.target === bottomtext ||
-        maintext.contains(e.target) || bottomtext.contains(e.target)) return;
+    if (maintext.contains(e.target) || bottomtext.contains(e.target)) return;
     const img = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
     if (img) { e.preventDefault(); loadFile(img.getAsFile()); }
   });
@@ -215,7 +272,6 @@
       sel.removeAllRanges();
       sel.addRange(savedRange);
     } else {
-      // no selection yet: put the caret at the end of the headline
       const r = document.createRange();
       r.selectNodeContents(maintext);
       r.collapse(false);
@@ -240,18 +296,17 @@
   }
   bindRange("#size", "#size-out", "px", (v) => (maintext.style.fontSize = v + "px"));
   bindRange("#sub-size", "#sub-size-out", "px", (v) => (bottomtext.style.fontSize = v + "px"));
-  bindRange("#shade-amt", "#shade-out", "%", (v) => (shade.style.opacity = v / 100));
+  bindRange("#shade-amt", "#shade-out", "%", (v) => (shade.style.height = v + "%"));
 
   $("#show-sub").addEventListener("change", (e) => {
     bottomtext.style.display = e.target.checked ? "" : "none";
   });
 
   $("#reset").addEventListener("click", () => {
-    view.zoom = 1;
-    zoom.value = 100;
-    zoomOut.textContent = "100%";
-    centerPhoto();
-    resetCaption();
+    slots.forEach((s) => { s.zoom = 1; centerSlot(s); });
+    syncZoomUI();
+    pinned = true;
+    pinCaption();
   });
 
   /* ---------- export ---------- */
@@ -301,6 +356,7 @@
 
   /* ---------- init ---------- */
   fitPost();
-  document.fonts.ready.then(resetCaption);
-  resetCaption();
+  setActive(slots[0]);
+  pinCaption();
+  document.fonts.ready.then(() => pinned && pinCaption());
 })();

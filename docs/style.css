@@ -87,26 +87,53 @@ html, body {
   -webkit-user-select: none;
 }
 
-.photo-layer {
+.photos {
   position: absolute;
   inset: 0;
+  display: flex;
+  gap: 4px;
+  background: #000;
+}
+.slot {
+  position: relative;
+  flex: 1 1 0;
+  overflow: hidden;
+  background: #1c1c1c;
   cursor: grab;
   touch-action: none;
 }
-.photo-layer.dragging { cursor: grabbing; }
-.photo-layer img {
+.slot.dragging { cursor: grabbing; }
+.slot img {
   position: absolute;
   max-width: none;
   pointer-events: none;
 }
+.slot:not(.has-img) img { display: none; }
+.slot-empty {
+  position: absolute;
+  inset: 0 0 45% 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #777;
+  font-size: 14px;
+  pointer-events: none;
+}
+.slot.has-img .slot-empty { display: none; }
+.post:not(.split) .slot[data-slot="1"] { display: none; }
+.post.split .slot.active { box-shadow: inset 0 0 0 2px var(--orange); }
+.exporting .slot.active { box-shadow: none; }
+.exporting .slot-empty { display: none; }
 
+/* Fades the photo into a solid black footer, like the real posts.
+   The gradient is drawn into an image by script.js (html2canvas leaves a
+   seam at the top edge of CSS gradients). */
 .shade {
   position: absolute;
   left: 0;
   bottom: 0;
   width: 100%;
-  height: 62%;
-  transform: scaleY(-1);
+  height: 55%;
   pointer-events: none;
 }
 
@@ -115,7 +142,7 @@ html, body {
   left: 0;
   top: 0;
   width: var(--post-w);
-  padding: 0 16px 12px;
+  padding: 0 12px 0 11px;
 }
 
 .caption-handle {
@@ -126,7 +153,7 @@ html, body {
   touch-action: none;
   padding: 4px 0;
 }
-.news-tag { height: 20px; display: block; }
+.news-tag { height: 21px; display: block; }
 .grip {
   font-size: 11px;
   color: rgba(255, 255, 255, 0.75);
@@ -138,11 +165,12 @@ html, body {
 
 .maintext {
   font-family: "Steelfishy", Impact, sans-serif;
-  font-size: 50px;
-  line-height: 1.05;
+  font-size: 54px;
+  line-height: 0.97;
+  letter-spacing: 0.2px;
   text-transform: uppercase;
   color: #fff;
-  margin-top: 6px;
+  margin-top: 10px;
   word-wrap: break-word;
   overflow-wrap: break-word;
   outline: none;
@@ -154,9 +182,9 @@ html, body {
 .bottomtext {
   font-family: Arial, Helvetica, sans-serif;
   font-style: italic;
-  font-size: 15px;
+  font-size: 14px;
   color: #fff;
-  margin-top: 6px;
+  margin-top: 14px;
   outline: none;
   user-select: text;
   -webkit-user-select: text;
@@ -170,9 +198,11 @@ html, body {
 .exporting .maintext, .exporting .bottomtext { box-shadow: none; }
 
 .bottom-rule {
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  width: 100%;
   display: block;
-  width: calc(100% + 32px);
-  margin: 8px -16px 0;
   pointer-events: none;
 }
 
@@ -268,6 +298,28 @@ input[type="range"] { width: 100%; accent-color: var(--orange); }
   opacity: 0;
   cursor: pointer;
 }
+
+.segmented {
+  display: flex;
+  background: #000;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+  margin-bottom: 12px;
+}
+.segmented label { flex: 1; }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented span {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  padding: 7px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.segmented input:checked + span { background: #2a2a2a; color: #fff; }
+.segmented input:focus-visible + span { outline: 2px solid var(--orange); }
 
 .status { min-height: 1.2em; color: var(--muted); font-size: 13px; margin: 10px 0 0; text-align: center; }
 
