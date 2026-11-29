@@ -1,87 +1,104 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
-  <title>RapTV Post Generator</title>
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
-  <link rel="icon" type="image/x-icon" href="images/drizzy.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RapTV Post Template</title>
+  <meta name="description" content="Make a RapTV-style meme post: upload a photo, write a caption, download a PNG.">
+  <link rel="icon" type="image/png" href="images/drizzy.png">
+  <link rel="preload" href="steelfishy/steelfisheb.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="./style.css">
-
 </head>
-
 <body>
-  <!-- partial:index.partial.html -->
-  <!DOCTYPE html>
-  <html>
+  <header class="site-header">
+    <h1><span>RAP</span><span class="accent">TV</span><span>POST</span><span class="accent">TEMPLATE</span></h1>
+    <p class="tagline">Upload a photo, write a caption, drag it into place, and download.</p>
+  </header>
 
-  <body style="background-color: black">
+  <main class="editor">
+    <section class="stage" aria-label="Post preview">
+      <div class="post-frame" id="post-frame">
+        <div class="post" id="post">
+          <div class="photo-layer" id="photo-layer">
+            <img id="photo" src="images/drizzy.png" alt="" draggable="false">
+          </div>
+          <img class="shade" id="shade" src="images/overlay.png" alt="" draggable="false">
 
-    <h1>
-      <font color="white">RAP</font>
-      <font color="#fd672d">TV </font>
-      <font color="white"> POST </font>
-      <font color="#fd672d">TEMPLATE </font>
-    </h1>
+          <div class="caption" id="caption">
+            <div class="caption-handle" id="caption-handle" title="Drag to move">
+              <img class="news-tag" src="images/NEWS.png" alt="NEWS" draggable="false">
+              <span class="grip" aria-hidden="true">⠿ drag</span>
+            </div>
+            <div id="maintext" class="maintext" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Headline">CLICK HERE AND EDIT</div>
+            <div id="bottomtext" class="bottomtext" contenteditable="true" spellcheck="false" role="textbox" aria-label="Subtitle">Y'all rockin with it!?</div>
+            <img class="bottom-rule" src="images/bottomhr.png" alt="" draggable="false">
+          </div>
 
-    <img id="icon1" src="images/icon1.png" />
-
-    <h2> Select image:
-      <input type="file" id="image-input" title="" accept="image/jpeg, image/png, image/jpg">
-    </h2>
-
-
-
-
-
-    <div id="mydiv">
-      <div id="mydivheader"><img src="images/NEWS.png" style="height:20px;margin-left:15px;" /></div>
-
-      <div id="ct" class="container">
-        <div id="maintext" class="text" contenteditable=true>
-          <font color="white">click here and edit</font>
-        </div>
-        <div id="bottomtext" class="text" style="font-family: Arial;font-style:italic;font-weight:50;font-size=20px;" contenteditable=true>
-          <font color="white">Y'all rockin with it!?</font>
-        </div>
-        <img id="bottomhr" src="images/bottomhr.png" />
-
-      </div>
-    </div>
-
-    <div class="container-fluid">
-      <div class="row">
-        <div class="col">
-
-        </div>
-        <div class="col-6">
-          <div id="display-image"><img id="overlay-img" src="images/overlay.png" /></div>
-          <div id="overlay-img"></div>
-        </div>
-
-        <div class="col">
-
-          <h2 style="text-align:left">Font Color</h2>
-
-          <button class="orangebtn" onclick="newText('#fd672d')"></button>
-          <button class="whitebtn" onclick="newText('white')"></button>
-
-          <h2 style="text-align:left">Font Size</h2>
-          <input class="slider" type="range" min="50" max="80" value="0" id="slider" step="1">
-
-
+          <div class="drop-hint" id="drop-hint">Drop image here</div>
         </div>
       </div>
-    </div>
-  </body>
+      <p class="stage-note">Drag the photo to reposition it. Drag the caption by its <strong>NEWS</strong> tag.</p>
+    </section>
 
+    <aside class="controls" aria-label="Editor controls">
+      <div class="group">
+        <h2>Image</h2>
+        <label class="btn btn-primary file-btn">
+          Choose image
+          <input type="file" id="image-input" accept="image/*">
+        </label>
+        <p class="hint">…or drag &amp; drop / paste an image onto the page.</p>
+        <label class="field">
+          <span>Zoom <output id="zoom-out">100%</output></span>
+          <input type="range" id="zoom" min="100" max="300" value="100" step="1">
+        </label>
+      </div>
 
+      <div class="group">
+        <h2>Headline</h2>
+        <p class="hint">Select words, then pick a color. With nothing selected, the color applies to what you type next.</p>
+        <div class="swatches">
+          <button type="button" class="swatch" data-color="#fd672d" style="--c:#fd672d" aria-label="Orange"></button>
+          <button type="button" class="swatch" data-color="#ffffff" style="--c:#ffffff" aria-label="White"></button>
+          <button type="button" class="swatch" data-color="#ffd400" style="--c:#ffd400" aria-label="Yellow"></button>
+          <input type="color" id="custom-color" value="#fd672d" aria-label="Custom color" title="Custom color">
+        </div>
+        <label class="field">
+          <span>Size <output id="size-out">50px</output></span>
+          <input type="range" id="size" min="30" max="90" value="50" step="1">
+        </label>
+      </div>
 
-  </html>
-  <!-- partial -->
+      <div class="group">
+        <h2>Subtitle</h2>
+        <label class="check"><input type="checkbox" id="show-sub" checked> Show subtitle</label>
+        <label class="field">
+          <span>Size <output id="sub-size-out">15px</output></span>
+          <input type="range" id="sub-size" min="10" max="28" value="15" step="1">
+        </label>
+      </div>
+
+      <div class="group">
+        <h2>Shade</h2>
+        <label class="field">
+          <span>Bottom shadow <output id="shade-out">100%</output></span>
+          <input type="range" id="shade-amt" min="0" max="100" value="100" step="1">
+        </label>
+      </div>
+
+      <div class="group actions">
+        <button type="button" class="btn btn-primary btn-big" id="download">Download PNG</button>
+        <button type="button" class="btn" id="reset">Reset layout</button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    For memes &amp; parody only. Not affiliated with RapTV. Font: Steelfish by Typodermic.
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="./script.js"></script>
-
 </body>
-
 </html>
